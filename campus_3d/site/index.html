@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+<!-- This site is hosted on Netlify. Anyone can build and deploy a site
+     like this one for free: https://netlify.new/?utm_campaign=loops&utm_source=ai-legible&utm_medium=owned&utm_content=comment&utm_id=08c9ff9d-6f14-467e-89dd-b5145030b116
+     Netlify hosting facts for this site: static/SSR served via Netlify Edge. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="An unofficial 3D model of the NUML Islamabad campus to walk, bike and fly."
+    />
+    <link rel="icon" type="image/svg+xml" href="numl-logo.svg" />
+    <title>NUML in 3D</title>
+    <link rel="stylesheet" href="css/base.css" />
+    <link rel="stylesheet" href="css/panel.css" />
+    <link rel="stylesheet" href="css/card.css" />
+    <link rel="stylesheet" href="css/hud.css" />
+    <link rel="stylesheet" href="css/minimal-campus.css" />
+  </head>
+  <body>
+    <div id="load">
+      <div class="in">
+        <div class="seal"><img src="numl-logo.svg" alt="NUML" width="104" height="104" /></div>
+        <h1>NUML Islamabad <b>in&nbsp;3D</b></h1>
+        <div class="bar"><i id="lbar"></i></div>
+        <p class="pct">Building the campus <output id="lpct">0%</output></p>
+      </div>
+    </div>
+
+    <section id="panel" class="ui" aria-label="Campus guide">
+      <p class="sub" id="stat" style="margin: 0"></p>
+      <div class="srch">
+        <input
+          id="q"
+          type="search"
+          placeholder="Find a building"
+          autocomplete="off"
+          aria-label="Find a building"
+        />
+        <ul id="res"></ul>
+      </div>
+      <div>
+        <p class="lbl">Go to</p>
+        <div class="chips" id="places"></div>
+      </div>
+      <div>
+        <p class="lbl">
+          <span id="tLbl">Time of day</span>
+          <output id="tOut">4:30 PM</output>
+        </p>
+        <div class="trow">
+          <input id="time" type="range" min="0" max="1439" step="5" value="990" aria-label="Time of day" />
+          <button
+            id="live"
+            class="chip"
+            aria-pressed="false"
+            title="Follow the real time and date in Islamabad"
+          >
+            Live
+          </button>
+        </div>
+      </div>
+      <div class="seg four" id="seasons" role="group" aria-label="Season">
+        <button data-s="spring">Spring</button>
+        <button data-s="summer">Summer</button>
+        <button data-s="fall">Fall</button>
+        <button data-s="winter">Winter</button>
+      </div>
+      <div class="seg five" id="weather" role="group" aria-label="Weather">
+        <button data-w="live" title="Current weather in Islamabad">Live</button>
+        <button data-w="clear">Clear</button>
+        <button data-w="cloudy">Cloudy</button>
+        <button data-w="rain">Rain</button>
+        <button data-w="snow">Snow</button>
+      </div>
+      <details>
+        <summary>Display</summary>
+        <p class="lbl">Sector buildings</p>
+        <div class="seg three" id="town" role="group" aria-label="Sector buildings">
+          <button data-m="near" aria-pressed="true">Nearby</button>
+          <button data-m="all" aria-pressed="false">All</button>
+          <button data-m="off" aria-pressed="false">Off</button>
+        </div>
+        <div class="row">
+          <label>
+            <input type="checkbox" id="qual" />
+            High quality
+          </label>
+          <label>
+            <input type="checkbox" id="life" checked />
+            Traffic &amp; people
+          </label>
+        </div>
+        <div class="row">
+          <label>
+            <input type="checkbox" id="labels" checked />
+            Labels
+          </label>
+          <label>
+            <input type="checkbox" id="music" checked />
+            Sound
+          </label>
+        </div>
+      </details>
+      <div class="row foot">
+        <button id="share" class="chip">Copy link</button>
+        <button id="photo" class="chip">Save photo</button>
+      </div>
+    </section>
+
+    <section id="card" class="ui" aria-live="polite">
+      <button id="x" aria-label="Close">×</button>
+      <h2 id="cN"></h2>
+      <p class="meta" id="cM"></p>
+      <p id="cI"></p>
+      <dl>
+        <dt>Height</dt>
+        <dd id="cH"></dd>
+        <dt>Floors</dt>
+        <dd id="cF"></dd>
+        <dt>Exterior</dt>
+        <dd id="cE"></dd>
+      </dl>
+      <div class="acts">
+        <button id="cWalk">Walk here</button>
+        <button id="cDir">Directions</button>
+        <a id="cMap" href="#" target="_blank" rel="noopener">Google Maps ↗</a>
+      </div>
+    </section>
+    <section id="route" class="ui" aria-label="Walking directions">
+      <button id="rX" class="x" aria-label="Close directions">×</button>
+      <h2>Directions</h2>
+      <label class="f">
+        From
+        <input id="rFrom" type="text" list="names" autocomplete="off" />
+      </label>
+      <label class="f">
+        To
+        <input id="rTo" type="text" list="names" autocomplete="off" />
+      </label>
+      <datalist id="names"></datalist>
+      <div class="row">
+        <label>
+          <input type="checkbox" id="rFlat" />
+          Avoid stairs
+        </label>
+      </div>
+      <p id="rOut" aria-live="polite"></p>
+    </section>
+    <div id="cap" class="ui" aria-live="polite"></div>
+    <div id="mini" class="ui" title="Open the map"><canvas id="mc" width="300" height="300"></canvas></div>
+    <p id="credit">© OpenStreetMap contributors · Overture · Meta/WRI · ESA · Open-Meteo</p>
+    <div id="place">
+      <b></b>
+      <span></span>
+    </div>
+    <div id="clk">
+      <b></b>
+      <span></span>
+    </div>
+    <div id="tools">
+      <button class="tb" id="bMap">
+        Map
+        <kbd>M</kbd>
+      </button>
+      <button class="tb" id="bPass">
+        Passport
+        <span id="pCount"></span>
+        <kbd>P</kbd>
+      </button>
+      <button class="tb" id="bMenu" aria-expanded="false">Menu</button>
+    </div>
+    <div id="modes" role="group" aria-label="How to get around">
+      <button data-m="walk">Walk</button>
+      <button data-m="bike">Bike</button>
+      <button data-m="fly">Fly</button>
+      <button data-m="tour">Tour</button>
+    </div>
+    <button id="prompt"></button>
+    <div id="race">
+      <b></b>
+      <span></span>
+    </div>
+    <div id="stamp" role="status">
+      <div class="seal"></div>
+      <div>
+        <b></b>
+        <p></p>
+      </div>
+    </div>
+    <div id="touch"><button id="tJump">Jump</button></div>
+    <div id="mapm" class="modal" role="dialog" aria-modal="true" aria-label="Campus map">
+      <div class="sheet">
+        <canvas id="mapc" width="1600" height="1600"></canvas>
+        <div class="acts">
+          <input
+            id="mapq"
+            type="text"
+            list="names"
+            placeholder="Building name"
+            aria-label="Go to a building"
+          />
+          <button class="btn" id="mGo" disabled>Go there</button>
+          <button class="btn" id="mDrop" disabled>Glide in</button>
+          <button class="btn alt" id="mClose">Close</button>
+        </div>
+      </div>
+    </div>
+    <div id="pass" class="modal" role="dialog" aria-modal="true" aria-label="Campus passport">
+      <div class="sheet">
+        <button class="close" aria-label="Close">×</button>
+        <h2>Campus passport</h2>
+        <p style="margin: 6px 30px 0 0">Visit each landmark to stamp it.</p>
+        <ol id="plist"></ol>
+        <p class="keysgrid">
+          WASD move · Shift faster · Space jump or glide · B bike · F fly · V first person · M map · H hide
+          menus
+        </p>
+        <p class="keysgrid" id="pBest"></p>
+      </div>
+    </div>
+    <div id="title">
+      <h1>
+        NUML Islamabad
+        <small>National University of Modern Languages&nbsp;·&nbsp;H-9</small>
+      </h1>
+      <div class="go">
+        <button id="tPlay">Play</button>
+        <div>
+          <button class="tb" id="tFly">Fly</button>
+          <button class="tb" id="tTour">Tour</button>
+        </div>
+        <div id="look"></div>
+        <label id="tNow">
+          <input type="checkbox" id="tLive" />
+          <span>Live time and weather</span>
+        </label>
+        <p class="by">
+          Built by <b>Talha Bin Shahid</b><i> · </i><span>Department of Computer Science, 8th semester</span>
+        </p>
+        <p class="fine">Unofficial · © OpenStreetMap contributors</p>
+      </div>
+    </div>
+    <div id="cross"></div>
+    <div id="tags"></div>
+    <div id="pad"><i></i></div>
+    <canvas id="c" aria-label="Interactive 3D model of the NUML Islamabad campus"></canvas>
+
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+        }
+      }
+    </script>
+    <script src="./qwebchannel.js"></script>
+    <script type="module" src="js/main.js"></script>
+  </body>
+</html>
+<script async src="/.netlify/scripts/hud?variant=public" data-nf-variant="public" data-netlify-site-id="08c9ff9d-6f14-467e-89dd-b5145030b116" data-app-host="app.netlify.com" data-account-tier="free"></script>

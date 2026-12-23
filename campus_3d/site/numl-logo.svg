@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>NUML</title>
+  <!-- The NUML seal, redrawn: a navy ring lettered with the university's name, two seated figures joined by a thread of
+       speech over the NUML monogram on a sky-blue disc -->
+  <defs>
+    <path id="rim" d="M256 452a196 196 0 1 1 0-392a196 196 0 1 1 0 392" />
+  </defs>
+  <circle cx="256" cy="256" r="254" fill="#17298c" />
+  <text fill="#fff" font-family="Arial,Helvetica,sans-serif" font-weight="600" font-size="50">
+    <textPath href="#rim" startOffset="120" textLength="992" lengthAdjust="spacingAndGlyphs">NATIONAL UNIVERSITY OF MODERN LANGUAGES</textPath>
+  </text>
+  <path fill="#fff" d="M256 439l4.7 14.5h15.2l-12.3 9 4.7 14.5-12.3-9-12.3 9 4.7-14.5-12.3-9h15.2z" />
+  <circle cx="256" cy="256" r="184" fill="#fff" />
+  <circle cx="256" cy="256" r="167" fill="#1f9de0" />
+  <g fill="#f6e21c">
+    <path d="M166 135h29v20h-29zM172 161h23v60h-23z" />
+    <path d="M346 135h-29v20h29zM340 161h-23v60h23z" />
+  </g>
+  <g fill="none" stroke="#f6e21c" stroke-width="20">
+    <path d="M181 256l22-48l35 48" />
+    <path d="M331 256l-22-48l-35 48" />
+  </g>
+  <path d="M204 150q26 15 52 0t51-6" fill="none" stroke="#c4efff" stroke-width="4" stroke-linecap="round" />
+  <path
+    d="M184 388v-82q0-20 21-20t21 20v61q0 15 13 15t13-15v-61q0-20 18-20t18 20v71m0-71q0-20 18-20t18 20v61q0 15 15 15h10"
+    fill="none"
+    stroke="#fff"
+    stroke-width="19"
+  />
+</svg>

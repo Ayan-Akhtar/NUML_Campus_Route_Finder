@@ -1,182 +1,388 @@
-import networkx as nx
 
-from Modules.Graph import create_campus_graph
-from Modules.Search import bfs, dfs
-from Modules.KNN_model import train_knn
-from Modules.Visualization import draw_campus
+import sys
+import json
+import re
+import threading
+import difflib
+from pathlib import Path
+from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+
+from PySide6.QtWidgets import QApplication, QMainWindow
+from PySide6.QtCore import QObject, Slot, Signal, QUrl
+from PySide6.QtWebEngineWidgets import QWebEngineView
+from PySide6.QtWebChannel import QWebChannel
+
+from RouteEngine import RouteEngine
 
 
-print("\n" + "=" * 55)
-print("          NUML SMART CAMPUS ROUTE FINDER")
-print("=" * 55)
+# --------------------------------------------------
+# PROJECT SETTINGS
+# --------------------------------------------------
 
-G = create_campus_graph()
+PROJECT_DIR = Path(__file__).resolve().parent
 
-print("\nCampus graph created successfully!")
-print("Total locations:", G.number_of_nodes())
-print("Total connections:", G.number_of_edges())
-
-print("\nTraining KNN model...")
-
-model = train_knn()
-
-print("KNN model trained successfully!")
-
-print("\n" + "=" * 55)
-print("                 CAMPUS LOCATIONS")
-print("=" * 55)
-
-locations = list(G.nodes())
-
-for i, location in enumerate(locations, start=1):
-    print(f"{i}. {location}")
-
-print("\n" + "=" * 55)
-print("                  SELECT YOUR ROUTE")
-print("=" * 55)
-
-start = input("Enter starting location: ").strip()
-goal = input("Enter destination: ").strip()
-
-if start not in G or goal not in G:
-    print("\nInvalid location! Please check the spelling.")
-    raise SystemExit
-
-if start == goal:
-    print("\nYou are already at your destination!")
-    raise SystemExit
-
-try:
-    hour = int(input("Enter hour (8-17): "))
-    if not 8 <= hour <= 17:
-        raise ValueError
-
-    crowd = int(input("Enter crowd level (1-4): "))
-    if not 1 <= crowd <= 4:
-        raise ValueError
-
-except ValueError:
-    print("\nInvalid input! Enter hour from 8 to 17 and crowd level from 1 to 4.")
-    raise SystemExit
-
-bfs_path = bfs(G, start, goal)
-dfs_path = dfs(G, start, goal)
-
-print("\n" + "=" * 55)
-print("                    BFS ROUTE")
-print("=" * 55)
-
-if bfs_path:
-    print(" -> ".join(bfs_path))
-else:
-    print("No route found!")
-
-print("\n" + "=" * 55)
-print("                    DFS ROUTE")
-print("=" * 55)
-
-if dfs_path:
-    print(" -> ".join(dfs_path))
-else:
-    print("No route found!")
-
-shortest_path = nx.dijkstra_path(
-    G,
-    start,
-    goal,
-    weight="distance"
+CAMPUS_HTML = (
+    PROJECT_DIR
+    / "campus_3d"
+    / "site"
+    / "index.html"
 )
 
-shortest_distance = nx.path_weight(
-    G,
-    shortest_path,
-    weight="distance"
-)
+HOUR = 12
+CROWD = 2
+MAX_ROUTES = 5
 
-H = G.copy()
 
-for u, v, data in H.edges(data=True):
-    distance = data["distance"]
-    prediction = model.predict([[distance, hour, crowd]])[0]
-    H[u][v]["predicted_time"] = max(1, float(prediction))
+# --------------------------------------------------
+# BUILDING NAME ALIASES
+# --------------------------------------------------
 
-def heuristic(node, target):
-    return 0
+BUILDING_NAME_ALIASES = {
+    "Ibn Rushd Block": "Ibn-e-Rushd Block",
+    "Ibn e Rushd Block": "Ibn-e-Rushd Block",
+    "Sir Syed Library": "Central Library",
+    "NUML Library": "Central Library",
+    "Main Library": "Central Library",
+}
 
-fastest_path = nx.astar_path(
-    H,
-    start,
-    goal,
-    heuristic=heuristic,
-    weight="predicted_time"
-)
 
-fastest_distance = nx.path_weight(
-    G,
-    fastest_path,
-    weight="distance"
-)
+# --------------------------------------------------
+# NAME NORMALIZATION
+# --------------------------------------------------
 
-shortest_time = nx.path_weight(
-    H,
-    shortest_path,
-    weight="predicted_time"
-)
+def normalize_name(name):
+    """
+    Convert names into a comparable format.
 
-fastest_time = nx.path_weight(
-    H,
-    fastest_path,
-    weight="predicted_time"
-)
+    Example:
+    Ibn-e-Rushd Block -> ibn e rushd block
+    ibn rushd block   -> ibn rushd block
+    """
 
-print("\n" + "=" * 55)
-print("                   ROUTE COMPARISON")
-print("=" * 55)
+    name = str(name).strip().lower()
+    name = name.replace("&", " and ")
 
-print("\n1. SHORTEST DISTANCE ROUTE")
-print("-" * 55)
-print(" -> ".join(shortest_path))
-print(f"Total Distance: {shortest_distance:.2f} meters")
-print(f"Predicted Walking Time: {shortest_time:.2f} seconds")
+    name = re.sub(r"[^a-z0-9]+", " ", name)
 
-print("\n2. FASTEST PREDICTED ROUTE")
-print("-" * 55)
-print(" -> ".join(fastest_path))
-print(f"Total Distance: {fastest_distance:.2f} meters")
-print(f"Predicted Walking Time: {fastest_time:.2f} seconds")
+    return " ".join(name.split())
 
-distance_difference = fastest_distance - shortest_distance
-time_difference = shortest_time - fastest_time
 
-print("\n" + "=" * 55)
-print("                    FINAL ANALYSIS")
-print("=" * 55)
+def build_location_lookup(locations):
+    """
+    Build a normalized-name lookup for Python graph locations.
+    """
 
-print(f"Distance Difference: {abs(distance_difference):.2f} meters")
+    lookup = {}
 
-if time_difference > 0:
-    print(f"Time Saved: {time_difference:.2f} seconds")
-elif time_difference < 0:
-    print(f"Additional Time: {abs(time_difference):.2f} seconds")
-else:
-    print("Time Difference: 0.00 seconds")
+    for location in locations:
+        key = normalize_name(location)
 
-if fastest_time < shortest_time:
-    print("\nThe fastest predicted route saves walking time.")
-elif fastest_time > shortest_time:
-    print("\nThe shortest-distance route has a lower predicted time.")
-else:
-    print("\nBoth routes have equal predicted walking time.")
+        if key in lookup and lookup[key] != location:
+            raise ValueError(
+                f"Ambiguous graph location names: {lookup[key]} and {location}"
+            )
 
-print("\n" + "=" * 55)
-print("                 ROUTE VISUALIZATION")
-print("=" * 55)
+        lookup[key] = location
 
-print("\nDisplaying shortest distance route...")
-draw_campus(G, shortest_path)
+    return lookup
 
-print("\nDisplaying fastest predicted route...")
-draw_campus(G, fastest_path)
 
-print("\nProject completed successfully!")
-print("=" * 55)
+def resolve_building_name(name, lookup):
+    """
+    Resolve a 3D map building name to an actual Python graph node.
+    """
+
+    original_name = str(name).strip()
+
+    if not original_name:
+        raise ValueError("A building name was not provided.")
+
+    # Apply explicit aliases first.
+    alias_lookup = {
+        normalize_name(alias): target
+        for alias, target in BUILDING_NAME_ALIASES.items()
+    }
+
+    normalized = normalize_name(original_name)
+
+    if normalized in alias_lookup:
+        target = alias_lookup[normalized]
+
+        if target in lookup.values():
+            return target
+
+        raise ValueError(
+            f"Alias '{original_name}' points to '{target}', "
+            "but that location does not exist in the route graph."
+        )
+
+    # Try direct normalized matching.
+    if normalized in lookup:
+        return lookup[normalized]
+
+    # Do not silently route to a different building.
+    suggestions = difflib.get_close_matches(
+        normalized,
+        lookup.keys(),
+        n=3,
+        cutoff=0.55
+    )
+
+    available = sorted(lookup.values())
+
+    message = (
+        f"'{original_name}' is not currently a routable location.\n\n"
+        "Available route locations:\n"
+        + "\n".join(f"- {location}" for location in available)
+    )
+
+    if suggestions:
+        message += "\n\nPossible matches:\n"
+        for suggestion in suggestions:
+            message += f"- {lookup[suggestion]}\n"
+
+    message += (
+        "\nThis building must be added to the Python campus graph "
+        "with walking connections before routes can be calculated."
+    )
+
+    raise ValueError(message)
+
+
+# --------------------------------------------------
+# PYTHON ROUTE ENGINE BRIDGE
+# --------------------------------------------------
+
+class RouteBridge(QObject):
+
+    routesReady = Signal(str)
+
+    def __init__(self):
+        super().__init__()
+
+        print("Initializing NUML Route Engine...")
+
+        self.engine = RouteEngine()
+
+        self.locations = self.engine.get_locations()
+        self.location_lookup = build_location_lookup(self.locations)
+
+        print("Route Engine ready!")
+        print("\nAVAILABLE ROUTE LOCATIONS")
+
+        for location in sorted(self.locations):
+            print("-", location)
+
+    @Slot(str, str, int, int)
+    def calculateRoutes(self, start, destination, hour=HOUR, crowd=CROWD):
+
+        try:
+            # Resolve both selected building names.
+            original_start = start
+            original_destination = destination
+
+            start = resolve_building_name(
+                start,
+                self.location_lookup
+            )
+
+            destination = resolve_building_name(
+                destination,
+                self.location_lookup
+            )
+
+            print("\n" + "=" * 50)
+            print("CALCULATING ROUTES")
+            print("=" * 50)
+
+            print("Selected start:", original_start)
+            print("Resolved start:", start)
+
+            print("Selected destination:", original_destination)
+            print("Resolved destination:", destination)
+
+            if start == destination:
+                raise ValueError(
+                    "Starting location and destination are the same."
+                )
+
+            if not 8 <= hour <= 17:
+                raise ValueError("Hour must be between 8 and 17.")
+
+            if not 1 <= crowd <= 4:
+                raise ValueError("Crowd must be between 1 and 4.")
+
+            routes = self.engine.get_multiple_routes(
+                start,
+                destination,
+                hour,
+                crowd,
+                limit=MAX_ROUTES
+            )
+
+            if not routes:
+                raise ValueError("No routes found between these locations.")
+
+            fastest_index = min(
+                range(len(routes)),
+                key=lambda i: routes[i]["time"]
+            )
+
+            result = {
+                "success": True,
+                "start": start,
+                "destination": destination,
+                "routes": routes,
+                "fastest_index": fastest_index
+            }
+
+            print("\nROUTE RESULTS")
+
+            for i, route in enumerate(routes, start=1):
+
+                print(f"\nRoute {i}")
+
+                print(" -> ".join(route["path"]))
+
+                print(
+                    f"Distance: {route['distance']:.2f} m"
+                )
+
+                print(
+                    f"Time: {route['time']:.2f} seconds"
+                )
+
+            print("\nFastest route:", fastest_index + 1)
+
+        except Exception as error:
+
+            result = {
+                "success": False,
+                "error": str(error)
+            }
+
+            print("\nROUTE ERROR:")
+            print(error)
+
+        self.routesReady.emit(
+            json.dumps(result, ensure_ascii=False)
+        )
+
+
+# --------------------------------------------------
+# LOCAL CAMPUS SERVER
+# --------------------------------------------------
+
+def start_campus_server():
+
+    campus_root = PROJECT_DIR
+
+    class CampusHandler(SimpleHTTPRequestHandler):
+
+        def __init__(self, *args, **kwargs):
+            super().__init__(
+                *args,
+                directory=str(campus_root),
+                **kwargs
+            )
+
+        def log_message(self, format, *args):
+            pass
+
+    server = ThreadingHTTPServer(
+        ("127.0.0.1", 0),
+        CampusHandler
+    )
+
+    thread = threading.Thread(
+        target=server.serve_forever,
+        daemon=True
+    )
+
+    thread.start()
+
+    return server
+
+
+# --------------------------------------------------
+# MAIN APPLICATION WINDOW
+# --------------------------------------------------
+
+class CampusWindow(QMainWindow):
+
+    def __init__(self):
+
+        super().__init__()
+
+        self.setWindowTitle(
+            "NUML Smart Campus Route Finder"
+        )
+
+        self.resize(1400, 850)
+
+        self.browser = QWebEngineView()
+        self.setCentralWidget(self.browser)
+
+        self.server = start_campus_server()
+
+        port = self.server.server_address[1]
+
+        if not CAMPUS_HTML.exists():
+            raise FileNotFoundError(
+                f"Campus index.html not found:\n{CAMPUS_HTML}"
+            )
+
+        relative_path = CAMPUS_HTML.relative_to(
+            PROJECT_DIR
+        ).as_posix()
+
+        campus_url = (
+            f"http://127.0.0.1:{port}/{relative_path}"
+        )
+
+        self.channel = QWebChannel(
+            self.browser.page()
+        )
+
+        self.bridge = RouteBridge()
+
+        self.channel.registerObject(
+            "routeBridge",
+            self.bridge
+        )
+
+        self.browser.page().setWebChannel(
+            self.channel
+        )
+
+        self.browser.load(
+            QUrl(campus_url)
+        )
+
+        print("\n" + "=" * 50)
+        print("NUML SMART CAMPUS ROUTE FINDER")
+        print("=" * 50)
+
+        print("Campus:", campus_url)
+        print("Application started!")
+
+    def closeEvent(self, event):
+
+        self.server.shutdown()
+        self.server.server_close()
+
+        super().closeEvent(event)
+
+
+# --------------------------------------------------
+# APPLICATION ENTRY POINT
+# --------------------------------------------------
+
+if __name__ == "__main__":
+
+    app = QApplication(sys.argv)
+
+    window = CampusWindow()
+    window.show()
+
+    sys.exit(app.exec())
