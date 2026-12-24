@@ -67,6 +67,13 @@ export function pick(e) {
     routeSelectionStep = 1;
 
     console.log("START:", buildings[id].n);
+
+    // Tell the route panel that a fresh route search has started.
+    window.dispatchEvent(
+      new CustomEvent("numl-route-started", {
+        detail: { start: buildings[id].n }
+      })
+    );
   }
 
   // Second click: destination
@@ -79,14 +86,18 @@ export function pick(e) {
     console.log("DESTINATION:", buildings[id].n);
 
     // Send selected locations to the application
+    const startName = buildings[startBuildingId].n;
+    const destinationName = buildings[destinationBuildingId].n;
+
     window.dispatchEvent(
       new CustomEvent("numl-route-selection", {
-        detail: {
-          start: buildings[startBuildingId].n,
-          destination: buildings[destinationBuildingId].n
-        }
+        detail: { start: startName, destination: destinationName }
       })
     );
+
+    // The next building click begins another A-to-B search.
+    // Keep the current result panel visible until that next click.
+    resetRouteSelection();
   }
 
   // Select and highlight building without moving camera

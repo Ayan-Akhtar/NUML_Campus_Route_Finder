@@ -33,7 +33,7 @@ import { bike, blob, hero } from './game/avatar.js';
 import { stepWalk } from './game/player.js';
 import { landmarks, renderPassport } from './game/passport.js';
 import { stepDash } from './game/dash.js';
-import { selectedTag, tags } from './ui/card.js';
+import { resetRouteSelection, selectedTag, tags } from './ui/card.js';
 import { routeMesh, routeUniforms } from './ui/directions.js';
 import { stepTour, stopTour } from './game/tour.js';
 import './ui/share.js';
@@ -50,62 +50,147 @@ import { hashParams } from './ui/settings.js';
 // ------------------------------------------
 
 let pythonBridge = null;
+let pythonRoutes = [];
+let selectedPythonRoute = -1;
+
+function showPythonRouteMessage(message, isError = false) {
+  const panel = $('route');
+  const output = $('rOut');
+  panel.classList.add('show', 'python-results');
+  output.replaceChildren();
+  const line = document.createElement('p');
+  line.className = isError ? 'route-message route-error' : 'route-message';
+  line.textContent = message;
+  output.appendChild(line);
+}
+
+function renderPythonRoutes(result) {
+  const panel = $('route');
+  const output = $('rOut');
+  pythonRoutes = Array.isArray(result.routes) ? result.routes : [];
+  selectedPythonRoute = Number.isInteger(result.fastest_index)
+    ? result.fastest_index
+    : 0;
+
+  panel.classList.add('show', 'python-results');
+  output.replaceChildren();
+
+  const summaryRow = document.createElement('div');
+  summaryRow.className = 'route-summary-row';
+
+  const summary = document.createElement('p');
+  summary.className = 'route-summary';
+  summary.textContent = `${result.start} → ${result.destination}`;
+  summaryRow.appendChild(summary);
+
+  const newRouteButton = document.createElement('button');
+  newRouteButton.type = 'button';
+  newRouteButton.className = 'python-new-route';
+  newRouteButton.textContent = 'New route';
+  newRouteButton.addEventListener('click', () => {
+    resetRouteSelection();
+    pythonRoutes = [];
+    selectedPythonRoute = -1;
+    showPythonRouteMessage('Click a starting building, then click your destination.');
+  });
+  summaryRow.appendChild(newRouteButton);
+  output.appendChild(summaryRow);
+
+  const list = document.createElement('div');
+  list.className = 'python-route-list';
+  output.appendChild(list);
+
+  pythonRoutes.forEach((item, index) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'python-route-option';
+    button.classList.toggle('selected', index === selectedPythonRoute);
+    button.setAttribute('aria-pressed', index === selectedPythonRoute ? 'true' : 'false');
+
+    const heading = document.createElement('span');
+    heading.className = 'python-route-heading';
+    heading.textContent = `Route ${index + 1}${index === selectedPythonRoute ? ' · Fastest' : ''}`;
+
+    const metrics = document.createElement('span');
+    metrics.className = 'python-route-metrics';
+    const distance = Number(item.distance);
+    const seconds = Number(item.time);
+    const distanceText = Number.isFinite(distance) ? `${Math.round(distance)} m` : 'Distance unavailable';
+    const timeText = Number.isFinite(seconds)
+      ? `${Math.max(1, Math.round(seconds / 60))} min walk`
+      : 'Time unavailable';
+    metrics.textContent = `${timeText} · ${distanceText}`;
+
+    const path = document.createElement('span');
+    path.className = 'python-route-path';
+    path.textContent = Array.isArray(item.path) ? item.path.join(' → ') : 'Route details unavailable';
+
+    button.append(heading, metrics, path);
+    button.addEventListener('click', () => {
+      selectedPythonRoute = index;
+      for (const [i, option] of [...list.children].entries()) {
+        const active = i === index;
+        option.classList.toggle('selected', active);
+        option.setAttribute('aria-pressed', active ? 'true' : 'false');
+        const title = option.querySelector('.python-route-heading');
+        title.textContent = `Route ${i + 1}${active ? ' · Selected' : ''}${i === Number(result.fastest_index) ? ' · Fastest' : ''}`;
+      }
+    });
+    list.appendChild(button);
+  });
+
+  if (!pythonRoutes.length) {
+    showPythonRouteMessage('Python returned no walking routes.', true);
+  }
+}
 
 if (window.qt && window.QWebChannel) {
   new QWebChannel(qt.webChannelTransport, (channel) => {
-
     pythonBridge = channel.objects.routeBridge;
-
-    console.log("Python Route Engine connected!");
+    console.log('Python Route Engine connected!');
 
     pythonBridge.routesReady.connect((response) => {
-
-      const result = JSON.parse(response);
-
-      if (!result.success) {
-        console.error("Route error:", result.error);
-        alert(result.error);
+      let result;
+      try {
+        result = JSON.parse(response);
+      } catch (error) {
+        console.error('Invalid route response:', error);
+        showPythonRouteMessage('The route engine returned an unreadable response.', true);
         return;
       }
 
-      console.log("ROUTES RECEIVED:", result.routes);
-      console.log("FASTEST ROUTE:", result.fastest_index + 1);
+      if (!result.success) {
+        console.error('Route error:', result.error);
+        showPythonRouteMessage(result.error || 'Could not calculate a route.', true);
+        return;
+      }
 
-      alert(
-        "Routes calculated successfully!\n" +
-        "Number of routes: " + result.routes.length +
-        "\nFastest route: " + (result.fastest_index + 1)
-      );
-
+      console.log('ROUTES RECEIVED:', result.routes);
+      console.log('FASTEST ROUTE:', Number(result.fastest_index) + 1);
+      renderPythonRoutes(result);
     });
-
   });
-
 } else {
-  console.warn("Python bridge unavailable. Open through the desktop application.");
+  console.warn('Python bridge unavailable. Open through the desktop application.');
 }
 
+window.addEventListener('numl-route-started', (event) => {
+  const start = event.detail?.start || 'Starting location selected';
+  showPythonRouteMessage(`Start: ${start}. Now click your destination.`);
+});
 
-// Receive building selections
-window.addEventListener("numl-route-selection", (event) => {
-
+window.addEventListener('numl-route-selection', (event) => {
   if (!pythonBridge) {
-    console.error("Python bridge is not connected.");
+    console.error('Python bridge is not connected.');
+    showPythonRouteMessage('Python route engine is not connected. Open the desktop application.', true);
     return;
   }
 
   const { start, destination } = event.detail;
-
-  console.log("Sending locations to Python:", start, destination);
-
-  pythonBridge.calculateRoutes(
-    start,
-    destination,
-    12,
-    2
-  );
-
-}); 
+  console.log('Sending locations to Python:', start, destination);
+  showPythonRouteMessage('Calculating on-campus walking routes…');
+  pythonBridge.calculateRoutes(start, destination, 12, 2);
+});
 
 renderPassport();
 

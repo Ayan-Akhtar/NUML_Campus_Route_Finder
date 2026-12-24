@@ -7,3 +7,49 @@ body { font-family: Arial, sans-serif !important; }
 #panel, #card, #route, #cap, #mini, #credit, #place, #clk, #tools, #modes,
 #prompt, #race, #stamp, #touch, #mapm, #pass, #title, #cross, #tags, #pad,
 #mapm *, #pass * { display:none !important; visibility:hidden !important; pointer-events:none !important; }
+
+
+/* Python walking-route results: keep the rest of the original game UI hidden. */
+#route.show.python-results {
+  display: block !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+  position: fixed !important;
+  z-index: 1000 !important;
+  left: 18px !important;
+  top: 18px !important;
+  right: auto !important;
+  bottom: auto !important;
+  width: min(390px, calc(100vw - 36px)) !important;
+  max-height: calc(100vh - 36px) !important;
+  overflow: auto !important;
+  box-sizing: border-box !important;
+  padding: 18px !important;
+  border: 1px solid rgba(255,255,255,.22) !important;
+  border-radius: 14px !important;
+  background: rgba(17, 27, 38, .94) !important;
+  color: #f7f9fb !important;
+  box-shadow: 0 12px 38px rgba(0,0,0,.3) !important;
+  backdrop-filter: blur(12px) !important;
+}
+#route.show.python-results h2 { display:block !important; margin:0 36px 12px 0 !important; color:#fff !important; font-size:20px !important; }
+#route.show.python-results #rX { display:block !important; visibility:visible !important; pointer-events:auto !important; position:absolute !important; top:10px !important; right:12px !important; color:#fff !important; background:transparent !important; border:0 !important; font-size:28px !important; }
+#route.show.python-results > .f,
+#route.show.python-results > .row,
+#route.show.python-results > #names { display:none !important; }
+#route.show.python-results #rOut { display:block !important; margin:0 !important; color:#f7f9fb !important; }
+.route-summary-row { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px; }
+.route-summary { margin:0; color:#d7e5ef; font-size:14px; font-weight:600; overflow-wrap:anywhere; }
+.python-new-route { flex:0 0 auto; padding:7px 10px; color:#fff; background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.24); border-radius:8px; cursor:pointer; font-size:12px; }
+.python-new-route:hover { background:rgba(255,255,255,.2); }
+.python-route-list { display:grid; gap:9px; }
+.python-route-option { display:grid; gap:5px; width:100%; padding:12px; text-align:left; color:#f7f9fb; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.13); border-radius:10px; cursor:pointer; }
+.python-route-option.selected { border-color:#65c7a5; background:rgba(40,150,112,.2); }
+.python-route-heading { font-weight:700; font-size:14px; }
+.python-route-metrics { color:#b8e8d6; font-size:13px; }
+.python-route-path { color:#d4dce4; font-size:12px; line-height:1.45; overflow-wrap:anywhere; }
+.route-message { margin:0; font-size:14px; line-height:1.5; }
+.route-error { color:#ffb6b6; }
+@media (max-width: 600px) {
+  #route.show.python-results { left:10px !important; top:10px !important; width:calc(100vw - 20px) !important; max-height:48vh !important; }
+}

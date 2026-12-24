@@ -37,13 +37,33 @@ MAX_ROUTES = 5
 # BUILDING NAME ALIASES
 # --------------------------------------------------
 
+
+
 BUILDING_NAME_ALIASES = {
-    "Ibn Rushd Block": "Ibn-e-Rushd Block",
-    "Ibn e Rushd Block": "Ibn-e-Rushd Block",
+    # Library
     "Sir Syed Library": "Central Library",
     "NUML Library": "Central Library",
     "Main Library": "Central Library",
+
+    # Ibn Rushd Block
+    "Ibn Rushd Block": "Ibn-e-Rushd Block",
+    "Ibn e Rushd Block": "Ibn-e-Rushd Block",
+
+    # NUML Main Cafe
+    "Cafeteria": "Cafeteria",
+    "Main Cafe": "NUML Main Cafe",
+    "NUML Cafe": "NUML Main Cafe",
+    "NUML Main Cafe": "NUML Main Cafe",
+
+    # Anaaj Cafe
+    "Anaaj Cafe": "Anaaj Cafe",
+
+    # Gymnasium
+    "NUML Gymnasium": "Gymnasium",
+    "Gymnasium": "Gymnasium",
 }
+
+
 
 
 # --------------------------------------------------

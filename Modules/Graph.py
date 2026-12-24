@@ -1,4 +1,6 @@
+
 import networkx as nx
+
 
 def create_campus_graph():
 
@@ -19,6 +21,8 @@ def create_campus_graph():
         "Johar Block",
         "Ibn-e-Rushd Block",
         "Cafeteria",
+        "NUML Main Cafe",
+        "Anaaj Cafe",
         "Gymnasium"
     ]
 
@@ -30,8 +34,19 @@ def create_campus_graph():
         ("Jinnah Block", "Rumi Block", 100),
         ("Rumi Block", "Salam Block", 90),
         ("Salam Block", "Central Library", 110),
+
+        # Existing cafeteria connections preserved
         ("Central Library", "Cafeteria", 70),
         ("Cafeteria", "Ghalib Block", 60),
+
+        # New NUML Main Cafe
+        ("Central Library", "NUML Main Cafe", 70),
+        ("NUML Main Cafe", "Ghalib Block", 60),
+
+        # Anaaj Cafe - provisional walking distances
+        ("Johar Block", "Anaaj Cafe", 45),
+        ("Anaaj Cafe", "Iqbal Block", 55),
+
         ("Ghalib Block", "Ghazali Block", 130),
         ("Ghazali Block", "Ibn-e-Khaldun Block", 100),
         ("Gate 3", "Johar Block", 90),
@@ -45,9 +60,6 @@ def create_campus_graph():
     ]
 
     for a, b, distance in connections:
-        G.add_edge(
-            a, b,
-            distance=distance
-        )
+        G.add_edge(a, b, distance=distance)
 
     return G
