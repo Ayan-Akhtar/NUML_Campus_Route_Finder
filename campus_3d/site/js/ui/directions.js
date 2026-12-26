@@ -203,6 +203,74 @@ const routeMat = new THREE.ShaderMaterial({
 });
 export const route = { from: null, to: null }; // building id, or 'here'
 
+// Draw the exact local-metre geometry returned by the Python OSM route engine.
+export function clearPythonRoute() {
+  clearRoute();
+}
+
+export function showPythonRoute(points) {
+  clearRoute();
+  if (!Array.isArray(points) || points.length < 2) return;
+  const Q = points
+    .filter(p => Array.isArray(p) && Number.isFinite(Number(p[0])) && Number.isFinite(Number(p[1])))
+    .map(p => [Number(p[0]), Number(p[1])]);
+  if (Q.length < 2) return;
+
+  const P = [];
+  const U = [];
+  const I = [];
+  let len = 0;
+  const W = 2.0;
+  const dense = [Q[0]];
+  for (let k = 1; k < Q.length; k++) {
+    const a = Q[k - 1], b = Q[k];
+    const distance = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const steps = Math.max(1, Math.ceil(distance / 3));
+    for (let j = 1; j <= steps; j++) {
+      const t = j / steps;
+      dense.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+    }
+  }
+  dense.forEach((q, k) => {
+    const before = dense[Math.max(0, k - 1)];
+    const after = dense[Math.min(dense.length - 1, k + 1)];
+    const dx = after[0] - before[0];
+    const dz = after[1] - before[1];
+    const magnitude = Math.hypot(dx, dz) || 1;
+    const nx = (-dz / magnitude) * W;
+    const nz = (dx / magnitude) * W;
+    if (k) len += Math.hypot(q[0] - dense[k - 1][0], q[1] - dense[k - 1][1]);
+    for (const side of [1, -1]) {
+      const x = q[0] + nx * side;
+      const z = q[1] + nz * side;
+      P.push(x, Math.max(groundHeight(x, z), groundHeight(q[0], q[1])) + 0.45, z);
+      U.push(len, side > 0 ? 1 : 0);
+    }
+    if (k) I.push(2*k-2, 2*k-1, 2*k, 2*k, 2*k-1, 2*k+1);
+  });
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
+  geometry.setIndex(I);
+  routeMesh = new THREE.Mesh(geometry, routeMat);
+  routeMesh.renderOrder = 5;
+  scene.add(routeMesh);
+  route.pts = dense;
+
+  if (!walk.on) {
+    geometry.computeBoundingSphere();
+    const center = geometry.boundingSphere.center;
+    const radius = Math.max(55, geometry.boundingSphere.radius);
+    const direction = camera.position.clone().sub(controls.target).setY(0).normalize();
+    flyTo(
+      center.clone().addScaledVector(direction, radius * 1.25).add(new THREE.Vector3(0, radius * 1.15, 0)),
+      center,
+      1400,
+    );
+  }
+  requestDraw();
+}
+
 function clearRoute() {
   if (routeMesh) {
     scene.remove(routeMesh);

@@ -50,7 +50,8 @@ BUILDING_NAME_ALIASES = {
     "Ibn e Rushd Block": "Ibn-e-Rushd Block",
 
     # NUML Main Cafe
-    "Cafeteria": "Cafeteria",
+    "Cafeteria": "NUML Main Cafe",
+    "Main Cafeteria": "NUML Main Cafe",
     "Main Cafe": "NUML Main Cafe",
     "NUML Cafe": "NUML Main Cafe",
     "NUML Main Cafe": "NUML Main Cafe",

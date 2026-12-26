@@ -17,16 +17,33 @@ controls.maxDistance = 5200;
 controls.screenSpacePanning = false;
 
 controls.enabled = MOBILE;
+
 if (!MOBILE) {
   controls.maxPolarAngle = Math.PI;
   controls.minDistance = 1;
 }
 
-export const groundPoint = (x, z, dy = 0) => new THREE.Vector3(x, groundHeight(x, z) + dy, z);
+export const groundPoint = (x, z, dy = 0) =>
+  new THREE.Vector3(
+    x,
+    groundHeight(x, z) + dy,
+    z
+  );
+
 export { VIEWS };
-export const viewPoints = k => {
+
+// Optional zoom parameter:
+// 1 = original view
+// 0.55 = closer view
+export const viewPoints = (k, zoom = 1) => {
   const [p, t] = VIEWS[k];
-  return [groundPoint(p[0], p[2], p[1]), groundPoint(t[0], t[2], t[1])];
+
+  const position = groundPoint(p[0], p[2], p[1]);
+  const target = groundPoint(t[0], t[2], t[1]);
+
+  position.sub(target).multiplyScalar(zoom).add(target);
+
+  return [position, target];
 };
 
 export function flyTo(p, t, ms = 1800) {
