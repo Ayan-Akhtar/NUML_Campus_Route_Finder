@@ -28,9 +28,8 @@ CAMPUS_HTML = (
     / "index.html"
 )
 
-HOUR = 12
-CROWD = 2
 MAX_ROUTES = 5
+DEFAULT_HOUR = 12  # Noon until a time selector is added to the interface.
 
 
 # --------------------------------------------------
@@ -194,8 +193,8 @@ class RouteBridge(QObject):
         for location in sorted(self.locations):
             print("-", location)
 
-    @Slot(str, str, int, int)
-    def calculateRoutes(self, start, destination, hour=HOUR, crowd=CROWD):
+    @Slot(str, str)
+    def calculateRoutes(self, start, destination):
 
         try:
             # Resolve both selected building names.
@@ -227,18 +226,11 @@ class RouteBridge(QObject):
                     "Starting location and destination are the same."
                 )
 
-            if not 8 <= hour <= 17:
-                raise ValueError("Hour must be between 8 and 17.")
-
-            if not 1 <= crowd <= 4:
-                raise ValueError("Crowd must be between 1 and 4.")
-
             routes = self.engine.get_multiple_routes(
                 start,
                 destination,
-                hour,
-                crowd,
-                limit=MAX_ROUTES
+                limit=MAX_ROUTES,
+                hour=DEFAULT_HOUR
             )
 
             if not routes:

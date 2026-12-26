@@ -359,12 +359,7 @@ function calculateSelectedRoute() {
     'Calculating on-campus walking routes…'
   );
 
-  pythonBridge.calculateRoutes(
-    start,
-    destination,
-    12,
-    2
-  );
+  pythonBridge.calculateRoutes(start, destination);
 }
 
 // ------------------------------------------
@@ -496,12 +491,7 @@ window.addEventListener(
       'Calculating on-campus walking routes…'
     );
 
-    pythonBridge.calculateRoutes(
-      start,
-      destination,
-      12,
-      2
-    );
+    pythonBridge.calculateRoutes(start, destination);
   }
 );
 

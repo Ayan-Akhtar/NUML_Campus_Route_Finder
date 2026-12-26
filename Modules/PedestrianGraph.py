@@ -362,9 +362,11 @@ class PedestrianRouteEngine:
         )
         return entrance
 
-    def get_multiple_routes(self, start, goal, hour=12, crowd=2, limit=5):
+    def get_multiple_routes(self, start, goal, limit=5, hour=12):
         if start == goal:
             raise ValueError("Start and destination cannot be the same")
+        if not isinstance(hour, (int, float)) or not 0 <= hour <= 23:
+            raise ValueError("Hour must be between 0 and 23.")
 
         graph = self.G.copy()
         start_node = self._snap(graph, start)
@@ -387,9 +389,12 @@ class PedestrianRouteEngine:
         for path in candidate_paths:
             distance = nx.path_weight(graph, path, weight="distance")
             effective_distance = nx.path_weight(graph, path, weight="cost")
+            # KNN uses physical route distance and the requested time of day.
+            # If no real training CSV exists yet, train_knn() supplies a
+            # clearly labelled distance/speed fallback so the app still runs.
             seconds = max(
                 1.0,
-                float(self.model.predict([[effective_distance, hour, crowd]])[0]),
+                float(self.model.predict([[distance, float(hour)]])[0]),
             )
             points = [
                 [float(graph.nodes[node]["x"]), float(graph.nodes[node]["z"])]
