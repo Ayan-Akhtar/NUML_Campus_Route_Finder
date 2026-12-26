@@ -1,4 +1,3 @@
-
 import sys
 import json
 import re
@@ -7,7 +6,7 @@ import difflib
 from pathlib import Path
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 
-from PySide6.QtWidgets import QApplication, QMainWindow
+from PySide6.QtWidgets import QApplication, QMainWindow, QToolBar, QLabel, QComboBox
 from PySide6.QtCore import QObject, Slot, Signal, QUrl
 from PySide6.QtWebEngineWidgets import QWebEngineView
 from PySide6.QtWebChannel import QWebChannel
@@ -183,6 +182,7 @@ class RouteBridge(QObject):
         print("Initializing NUML Route Engine...")
 
         self.engine = RouteEngine()
+        self.selected_hour = DEFAULT_HOUR
 
         self.locations = self.engine.get_locations()
         self.location_lookup = build_location_lookup(self.locations)
@@ -220,6 +220,7 @@ class RouteBridge(QObject):
 
             print("Selected destination:", original_destination)
             print("Resolved destination:", destination)
+            print(f"Departure Time: {self.selected_hour:02d}:00")
 
             if start == destination:
                 raise ValueError(
@@ -230,7 +231,7 @@ class RouteBridge(QObject):
                 start,
                 destination,
                 limit=MAX_ROUTES,
-                hour=DEFAULT_HOUR
+                hour=self.selected_hour
             )
 
             if not routes:
@@ -358,6 +359,29 @@ class CampusWindow(QMainWindow):
         )
 
         self.bridge = RouteBridge()
+
+        self.toolbar = QToolBar("Route Settings")
+        self.toolbar.setMovable(False)
+        self.addToolBar(self.toolbar)
+
+        self.toolbar.addWidget(QLabel("  Departure Time:  "))
+  
+        self.hour_selector = QComboBox()
+
+        for hour in range(24):
+         self.hour_selector.addItem(f"{hour:02d}:00", hour)
+ 
+        self.hour_selector.setCurrentIndex(DEFAULT_HOUR)
+
+        self.hour_selector.currentIndexChanged.connect(
+     lambda index: setattr(
+        self.bridge,
+        "selected_hour",
+        self.hour_selector.itemData(index)
+    )
+)
+
+        self.toolbar.addWidget(self.hour_selector)
 
         self.channel.registerObject(
             "routeBridge",
