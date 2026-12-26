@@ -46,7 +46,7 @@ python -m Modules.KNN_model
 
 This command cleans the CSV with Pandas, compares K=3, 5, 7 and 9 using five-fold cross-validation on the training split, selects K using training data only, and reports held-out test MAE and RMSE. It saves at least three Matplotlib charts and an evaluation summary under `results/knn/`.
 
-The app currently passes noon (12:00) to the model as its default hour. The route-engine method also accepts an hour argument from 0 to 23, so a time selector can be added to the UI later without changing the model.
+The application provides a departure-time selector that allows users to select any hour from 00:00 to 23:00. The selected hour is passed directly to the KNN walking-time prediction model. The default departure time is 12:00.
 
 ## Walking routes
 
@@ -81,3 +81,48 @@ Then run:
 ```powershell
 python -m Modules.KNN_model
 ```
+
+## Key Features
+
+- Interactive 3D campus visualization.
+- Pedestrian routing using mapped road networks.
+- Up to five alternative walking routes.
+- Shortest-distance and fastest-predicted route comparison.
+- KNN-based walking-time estimation.
+- Interactive departure-time selection.
+- KNN performance evaluation using MAE and RMSE.
+- Automated route validation tests.
+
+## Automated Testing
+
+Run the automated route validation suite:
+
+```bash
+python test_route_validation.py
+```
+
+The test suite verifies:
+
+- Campus location availability.
+- Route availability.
+- Positive and finite route distances and walking times.
+- Route geometry validity.
+- Fastest-route selection.
+- Shortest-route selection.
+
+## Application Usage
+
+1. Launch the application using `python Main.py`.
+2. Select the departure hour from the toolbar.
+3. Select the starting location and destination.
+4. Calculate the available walking routes.
+5. Compare route distances and estimated walking times.
+6. Explore the selected route using the 3D campus interface.
+
+## Future Enhancements
+
+- Collect real campus walking-time observations.
+- Incorporate crowd density into walking-time predictions.
+- Add wheelchair-accessible route selection.
+- Provide offline support for the 3D campus viewer.
+- Verify pedestrian connections through physical campus surveys.
